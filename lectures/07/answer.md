@@ -76,11 +76,65 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎 
+- やったこと：動作確認
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+
+### 動作
+
+- 時刻：T01:56:46
+- モデル：us.amazon.nova-lite-v1:0
+- トークン数：入力 = 90 , 出力 = 512 
+- 実行時間：5.45 秒（`Duration: 5451.40 ms`。`Init Duration: 267.49 ms`、`Billed Duration: 5719 ms`）
+
+
+### 公開範囲
+
+- cloudfrontのURLを知っていれば誰でもログイン画面が開ける
+- ログインできるのはallowed_emailに登録されたアドレスのみ
+- APIのURLもインターネットから到達できるが，認証トークンが必要で，未ログインじには401になって動作しない
+
+### 構成
+
+- 画面の配信（CDN）
+
+aws_cloudfront_distribution.website
+aws_cloudfront_origin_access_control.website
+data.aws_cloudfront_cache_policy.caching_optimized
+data.aws_cloudfront_response_headers_policy.security_headers
+
+- 画面ファイルの保存	
+
+aws_s3_bucket.website、aws_s3_bucket_cors_configuration.website、aws_s3_bucket_policy.website、aws_s3_bucket_public_access_block.website、aws_s3_object.config.js、aws_s3_object.index_html、aws_s3_object.frontend
+
+- 利用者の認証
+
+aws_cognito_user_pool.chatbot、aws_cognito_user_pool_client.chatbot、aws_cognito_user.allowed[0]
+
+- APIの入り口
+
+aws_api_gateway_rest_api.chatbot、aws_api_gateway_resource.chat、aws_api_gateway_method.chat_post、aws_api_gateway_authorizer.cognito、aws_api_gateway_integration.chat_post、aws_api_gateway_deployment.chatbot、aws_api_gateway_stage.prod。options[...]、integration.options[...]、integration_response.options[...]、method_response.options[...]、gateway_response.cors[...] 
+
+- アプリの処理
+
+aws_lambda_function.chat
+aws_iam_role.chat_lambda
+aws_lambda_permission.api_gateway
+
+- 回答の生成
+
+data.aws_iam_policy_document.chat_lambda_bedrock
+aws_iam_role_policy.chat_lambda_bedrock
+
+- ログ
+
+aws_cloudwatch_log_group.chat_lambda 
+aws_iam_role_policy_attachment.chat_lambda_basic
+
+
+- AI ツールを使った箇所と、自分で確かめた範囲：AIを使った箇所は構成の部分でどのリソースがどの役割あたるのかを整理した部分．自分で確かめたのは実際にログを確認してトークン数や時間を確認した点．
+
+- 気づき・疑問：一見単純そうに見えるアプリでも調整すべき内容やリソースもたくさんあり，難しいと感じた．
 
 ### 実装 の記録
 
